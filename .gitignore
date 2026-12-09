@@ -1,0 +1,17 @@
+# Personal config (contains your LAN IP & MAC address)
+config.json
+
+# Build artifacts & local caches
+build/
+dist/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

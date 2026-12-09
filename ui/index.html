@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>METZ Remote</title>
+<style>
+  :root {
+    --bg-body: #0b0c10;
+    --bg-chassis-top: #15171e;
+    --bg-chassis-bot: #0e1015;
+    --bg-card: rgba(24, 27, 35, 0.78);
+    --bg-well: #090a0e;
+    --bg-btn-top: #232732;
+    --bg-btn-bot: #1a1d26;
+    --bg-btn-hover-top: #2c3140;
+    --bg-btn-hover-bot: #222633;
+    --bg-btn-active: #14171f;
+
+    --border-hairline: rgba(255, 255, 255, 0.07);
+    --border-bright: rgba(255, 255, 255, 0.13);
+    --btn-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    --btn-shadow-press: inset 0 2px 5px rgba(0, 0, 0, 0.65);
+
+    --metz-red: #e11d48;
+    --metz-red-soft: rgba(225, 29, 72, 0.16);
+    --metz-red-glow: 0 0 16px rgba(225, 29, 72, 0.35);
+    --emerald: #22c55e;
+    --amber: #f59e0b;
+    --sky: #38bdf8;
+    --teal: #14b8a6;
+
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-dim: #64748b;
+
+    --font: "Segoe UI Variable", "Microsoft YaHei UI", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --mono: "Cascadia Code", "Consolas", monospace;
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: var(--bg-body);
+    color: var(--text-primary);
+    font-family: var(--font);
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.22); }
+
+  .chassis {
+    min-height: 100%;
+    background:
+      radial-gradient(ellipse 90% 40% at 50% 0%, rgba(225, 29, 72, 0.09), transparent 65%),
+      linear-gradient(180deg, var(--bg-chassis-top) 0%, var(--bg-chassis-bot) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    padding: 12px 14px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* ---- Custom Frameless Top Bar ---- */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 2px 6px;
+    border-bottom: 1px solid var(--border-hairline);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    flex: 1;
+    cursor: grab;
+    padding: 2px 0;
+  }
+  .brand:active { cursor: grabbing; }
+
+  .status-led {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--amber);
+    box-shadow: 0 0 8px var(--amber);
+    flex-shrink: 0;
+    transition: all 0.3s var(--ease);
+  }
+  .status-led.online {
+    background: var(--emerald);
+    box-shadow: 0 0 9px rgba(34, 197, 94, 0.75);
+  }
+  .status-led.offline {
+    background: #ef4444;
+    box-shadow: 0 0 8px rgba(239, 68, 68, 0.6);
+  }
+
+  .brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+    min-width: 0;
+  }
+  .brand-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .wordmark {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.22em;
+    color: #fff;
+  }
+  .badge-src {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 99px;
+    background: var(--metz-red-soft);
+    color: #fb7185;
+    border: 1px solid rgba(225, 29, 72, 0.3);
+    letter-spacing: 0.03em;
+  }
+  .brand-sub {
+    font-size: 10px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .win-tools {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  .lang-btn {
+    height: 24px;
+    padding: 0 6px;
+    border-radius: 7px;
+    border: 1px solid var(--border-hairline);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-secondary);
+    font-family: var(--font);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: all 0.15s var(--ease);
+    margin-right: 2px;
+  }
+  .lang-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    border-color: var(--border-bright);
+  }
+  .lang-btn:active { transform: scale(0.92); }
+
+  .icon-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: all 0.15s var(--ease);
+  }
+  .icon-btn:hover {
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--text-primary);
+    border-color: var(--border-hairline);
+  }
+  .icon-btn:active { transform: scale(0.92); }
+  .icon-btn.active {
+    background: rgba(56, 189, 248, 0.14);
+    color: var(--sky);
+    border-color: rgba(56, 189, 248, 0.35);
+  }
+  .icon-btn.close:hover {
+    background: rgba(225, 29, 72, 0.22);
+    color: #fda4af;
+    border-color: rgba(225, 29, 72, 0.4);
+  }
+  .icon-btn svg { width: 13.5px; height: 13.5px; stroke-width: 1.9; }
+  .spin svg { animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---- Collapsible Settings ---- */
+  .settings-panel {
+    display: none;
+    background: var(--bg-card);
+    border: 1px solid var(--border-bright);
+    border-radius: 14px;
+    padding: 10px;
+    gap: 7px;
+    flex-direction: column;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+  .settings-panel.open { display: flex; }
+  .field-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .field-row label {
+    width: 48px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+  }
+  .field-row input {
+    flex: 1;
+    background: var(--bg-well);
+    border: 1px solid var(--border-hairline);
+    border-radius: 8px;
+    color: var(--text-primary);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    padding: 6px 9px;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+    transition: border-color 0.15s;
+  }
+  .field-row input:focus { border-color: rgba(225, 29, 72, 0.6); }
+
+  /* ---- Cards & Surfaces ---- */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-hairline);
+    border-radius: 16px;
+    padding: 10px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    padding: 0 2px;
+  }
+  .section-label {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+  }
+  .pill-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .micro-pill {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 99px;
+    border: 1px solid var(--border-hairline);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.15s var(--ease);
+  }
+  .micro-pill:hover {
+    background: rgba(255, 255, 255, 0.09);
+    color: var(--text-primary);
+  }
+  .micro-pill.teal {
+    background: rgba(20, 184, 166, 0.14);
+    border-color: rgba(20, 184, 166, 0.35);
+    color: #5eead4;
+  }
+  .micro-pill.amber {
+    background: rgba(245, 158, 11, 0.15);
+    border-color: rgba(245, 158, 11, 0.4);
+    color: #fcd34d;
+  }
+
+  /* ---- Tactile Hardware Buttons ---- */
+  .btn {
+    position: relative;
+    border: 1px solid var(--border-hairline);
+    background: linear-gradient(180deg, var(--bg-btn-top) 0%, var(--bg-btn-bot) 100%);
+    color: var(--text-primary);
+    border-radius: 11px;
+    font-family: var(--font);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    box-shadow: var(--btn-shadow);
+    transition: transform 0.11s var(--ease), background 0.14s var(--ease), border-color 0.14s var(--ease), box-shadow 0.14s var(--ease);
+    outline: none;
+  }
+  .btn svg { width: 14px; height: 14px; stroke-width: 2; flex-shrink: 0; }
+  .btn:hover {
+    background: linear-gradient(180deg, var(--bg-btn-hover-top) 0%, var(--bg-btn-hover-bot) 100%);
+    border-color: var(--border-bright);
+  }
+  .btn:active, .btn.pressed {
+    transform: translateY(1px) scale(0.965);
+    background: var(--bg-btn-active);
+    box-shadow: var(--btn-shadow-press);
+  }
+
+  .btn-power {
+    background: linear-gradient(180deg, #dc2626 0%, #b91c1c 100%);
+    border-color: rgba(248, 113, 113, 0.35);
+    box-shadow: 0 3px 12px rgba(220, 38, 38, 0.35), inset 0 1px 0 rgba(255,255,255,0.22);
+    color: #fff;
+  }
+  .btn-power:hover {
+    background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
+    border-color: rgba(252, 165, 165, 0.5);
+  }
+
+  .btn-wol {
+    background: linear-gradient(180deg, #0f766e 0%, #115e59 100%);
+    border-color: rgba(45, 212, 191, 0.3);
+    color: #ccfbf1;
+  }
+  .btn-wol:hover {
+    background: linear-gradient(180deg, #14b8a6 0%, #0f766e 100%);
+    color: #fff;
+  }
+
+  .btn-oled {
+    background: linear-gradient(180deg, #1e2430 0%, #11151d 100%);
+    border-color: rgba(148, 163, 184, 0.2);
+    color: #cbd5e1;
+  }
+
+  .btn-accent {
+    background: linear-gradient(180deg, #e11d48 0%, #be123c 100%);
+    border-color: rgba(251, 113, 133, 0.45);
+    box-shadow: var(--metz-red-glow), inset 0 1px 0 rgba(255,255,255,0.22);
+    color: #fff;
+  }
+  .btn-accent:hover {
+    background: linear-gradient(180deg, #f43f5e 0%, #e11d48 100%);
+  }
+
+  /* ---- 1. Power & Screen Strip ---- */
+  .power-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+  }
+  .power-strip .btn {
+    flex-direction: column;
+    gap: 3px;
+    padding: 9px 4px;
+    font-size: 10.5px;
+    font-weight: 600;
+  }
+  .power-strip .btn svg { width: 16px; height: 16px; }
+
+  /* ---- 2. Segmented HDMI Bar ---- */
+  .hdmi-well {
+    background: var(--bg-well);
+    border: 1px solid var(--border-hairline);
+    border-radius: 12px;
+    padding: 4px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.55);
+  }
+  .hdmi-pill {
+    position: relative;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    border-radius: 9px;
+    padding: 7px 4px;
+    font-family: var(--font);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: all 0.16s var(--ease);
+  }
+  .hdmi-pill:hover {
+    background: rgba(255,255,255,0.05);
+    color: var(--text-primary);
+  }
+  .hdmi-pill:active { transform: scale(0.95); }
+  .hdmi-pill.active {
+    background: linear-gradient(180deg, #2a2f3d 0%, #1e222d 100%);
+    color: #fff;
+    border-color: rgba(225, 29, 72, 0.55);
+    box-shadow: 0 2px 10px rgba(225, 29, 72, 0.22), inset 0 1px 0 rgba(255,255,255,0.1);
+  }
+  .hdmi-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: transparent;
+    transition: all 0.2s;
+  }
+  .hdmi-pill.active .hdmi-dot {
+    background: var(--metz-red);
+    box-shadow: 0 0 7px var(--metz-red);
+  }
+
+  /* ---- 3. Picture Presets Card ---- */
+  .preset-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .preset-btn {
+    padding: 8px 3px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #cbd5e1;
+  }
+  .preset-btn.active {
+    background: linear-gradient(180deg, #e11d48 0%, #be123c 100%);
+    border-color: rgba(251, 113, 133, 0.55);
+    color: #fff;
+    box-shadow: 0 2px 12px rgba(225, 29, 72, 0.35), inset 0 1px 0 rgba(255,255,255,0.22);
+  }
+
+  .preset-bar-ctrl {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr 1fr 0.9fr;
+    gap: 5px;
+  }
+  .ghost-btn {
+    border: 1px solid var(--border-hairline);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-secondary);
+    border-radius: 8px;
+    padding: 5px 4px;
+    font-family: var(--font);
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    transition: all 0.14s var(--ease);
+  }
+  .ghost-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-primary);
+    border-color: var(--border-bright);
+  }
+  .ghost-btn:active { transform: scale(0.96); }
+  .ghost-btn.confirm {
+    color: #7dd3fc;
+    border-color: rgba(56, 189, 248, 0.25);
+    background: rgba(56, 189, 248, 0.08);
+  }
+  .ghost-btn.confirm:hover {
+    background: rgba(56, 189, 248, 0.18);
+    color: #e0f2fe;
+  }
+
+  /* ---- 4. Sculpted Hardware Deck ---- */
+  .deck {
+    display: grid;
+    grid-template-columns: 1fr 78px;
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  .dpad-stage {
+    background: var(--bg-card);
+    border: 1px solid var(--border-hairline);
+    border-radius: 20px;
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+
+  .corner-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .corner-btn {
+    flex: 1;
+    padding: 7px 6px;
+    border-radius: 10px;
+    font-size: 11px;
+    color: #cbd5e1;
+  }
+
+  .wheel-wrap {
+    display: grid;
+    place-items: center;
+    padding: 2px 0;
+  }
+  .wheel {
+    position: relative;
+    width: 158px;
+    height: 158px;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 50% 35%, #272c38 0%, #191c25 65%, #12151c 100%);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    box-shadow:
+      0 10px 26px rgba(0, 0, 0, 0.6),
+      inset 0 2px 1px rgba(255, 255, 255, 0.1),
+      inset 0 -3px 8px rgba(0, 0, 0, 0.55);
+  }
+
+  .dir-btn {
+    position: absolute;
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: all 0.12s var(--ease);
+    outline: none;
+  }
+  .dir-btn svg { width: 18px; height: 18px; stroke-width: 2.3; }
+  .dir-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.05); }
+  .dir-btn:active, .dir-btn.pressed { color: #fb7185; }
+
+  .dir-up    { top: 4px; left: 50%; transform: translateX(-50%); width: 64px; height: 42px; border-radius: 32px 32px 12px 12px; }
+  .dir-down  { bottom: 4px; left: 50%; transform: translateX(-50%); width: 64px; height: 42px; border-radius: 12px 12px 32px 32px; }
+  .dir-left  { left: 4px; top: 50%; transform: translateY(-50%); width: 42px; height: 64px; border-radius: 32px 12px 12px 32px; }
+  .dir-right { right: 4px; top: 50%; transform: translateY(-50%); width: 42px; height: 64px; border-radius: 12px 32px 32px 12px; }
+
+  .dir-up:active    { transform: translateX(-50%) scale(0.92); }
+  .dir-down:active  { transform: translateX(-50%) scale(0.92); }
+  .dir-left:active  { transform: translateY(-50%) scale(0.92); }
+  .dir-right:active { transform: translateY(-50%) scale(0.92); }
+
+  .ok-jewel {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: linear-gradient(180deg, #2d3342 0%, #1a1e28 100%);
+    color: #fff;
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    box-shadow:
+      0 4px 14px rgba(0, 0, 0, 0.65),
+      0 0 0 4px #0e1016,
+      inset 0 1px 1px rgba(255, 255, 255, 0.18);
+    transition: all 0.12s var(--ease);
+    outline: none;
+  }
+  .ok-jewel:hover {
+    background: linear-gradient(180deg, #384052 0%, #232836 100%);
+    border-color: rgba(225, 29, 72, 0.55);
+    box-shadow:
+      0 4px 16px rgba(225, 29, 72, 0.25),
+      0 0 0 4px #0e1016,
+      inset 0 1px 1px rgba(255, 255, 255, 0.22);
+  }
+  .ok-jewel:active, .ok-jewel.pressed {
+    transform: translate(-50%, -50%) scale(0.93);
+    background: #141720;
+    box-shadow: 0 0 0 4px #0e1016, inset 0 3px 8px rgba(0,0,0,0.7);
+  }
+
+  .side-deck {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .vol-rocker {
+    flex: 1;
+    background: linear-gradient(180deg, #222632 0%, #161922 100%);
+    border: 1px solid var(--border-bright);
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    overflow: hidden;
+    box-shadow: var(--btn-shadow);
+    min-height: 146px;
+  }
+  .vol-half {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: all 0.12s var(--ease);
+    outline: none;
+  }
+  .vol-half svg { width: 18px; height: 18px; stroke-width: 2.3; }
+  .vol-half:hover { background: rgba(255,255,255,0.06); color: #fff; }
+  .vol-half:active, .vol-half.pressed { background: rgba(0,0,0,0.35); color: #fb7185; }
+  .vol-mid {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 0;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    border-top: 1px solid var(--border-hairline);
+    border-bottom: 1px solid var(--border-hairline);
+    pointer-events: none;
+  }
+
+  .side-btn {
+    padding: 9px 4px;
+    border-radius: 12px;
+    font-size: 10.5px;
+  }
+
+  /* ---- 5. Collapsible Hidden TV / Advanced Drawer ---- */
+  .drawer-trigger {
+    width: 100%;
+    border: 1px dashed rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.02);
+    color: var(--text-dim);
+    border-radius: 11px;
+    padding: 7px 10px;
+    font-family: var(--font);
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.15s var(--ease);
+  }
+  .drawer-trigger:hover {
+    color: var(--text-secondary);
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.18);
+  }
+  .drawer-trigger svg { width: 13px; height: 13px; transition: transform 0.2s var(--ease); }
+  .drawer-trigger.open svg { transform: rotate(180deg); }
+
+  .drawer {
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .drawer.open { display: flex; }
+
+  .mini-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .mini-grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  .drawer .btn { padding: 7px 4px; font-size: 10.5px; border-radius: 9px; }
+
+  .color-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .text-push {
+    display: flex;
+    gap: 5px;
+  }
+  .text-push input {
+    flex: 1;
+    background: var(--bg-well);
+    border: 1px solid var(--border-hairline);
+    border-radius: 9px;
+    color: var(--text-primary);
+    font-size: 11.5px;
+    padding: 6px 9px;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .text-push input:focus { border-color: rgba(225, 29, 72, 0.55); }
+
+  /* ---- 6. Status Footer ---- */
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 4px 0;
+    font-size: 10.5px;
+    color: var(--text-dim);
+    min-height: 18px;
+  }
+  .status-msg {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .status-msg.ok   { color: #86efac; }
+  .status-msg.warn { color: #fcd34d; }
+  .status-msg.err  { color: #fda4af; }
+  .kbd-hint {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    color: #475569;
+    flex-shrink: 0;
+    margin-left: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="chassis">
+
+  <!-- 1. Custom Frameless Topbar -->
+  <div class="topbar">
+    <div class="brand pywebview-drag-region">
+      <span id="led" class="status-led"></span>
+      <div class="brand-text">
+        <div class="brand-title">
+          <span class="wordmark">METZ</span>
+          <span id="activeBadge" class="badge-src">HDMI 4</span>
+        </div>
+        <span id="subIp" class="brand-sub">—</span>
+      </div>
+    </div>
+    <div class="win-tools">
+      <button id="btnLang" class="lang-btn" title="Switch Language / 切换语言" onclick="toggleLang()">EN</button>
+      <button id="btnPin" class="icon-btn" onclick="toggleTopmost()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+      </button>
+      <button id="btnScan" class="icon-btn" onclick="scanTv()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+      </button>
+      <button id="btnCfg" class="icon-btn" onclick="toggleSettings()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+      <button id="btnMin" class="icon-btn" onclick="winMinimize()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <button id="btnClose" class="icon-btn close" onclick="winClose()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Collapsible IP / MAC Config -->
+  <div id="settingsPanel" class="settings-panel">
+    <div class="field-row">
+      <label data-i18n="lblIp">电视 IP</label>
+      <input id="inIp" type="text" placeholder="192.168.1.100" />
+    </div>
+    <div class="field-row">
+      <label>MAC</label>
+      <input id="inMac" type="text" placeholder="00:11:22:33:44:55" />
+    </div>
+    <button class="btn btn-accent" style="padding:7px;" data-i18n="btnSave" onclick="saveSettings()">保存并重新连接</button>
+  </div>
+
+  <!-- 2. Power & OLED Quick Strip -->
+  <div class="power-strip">
+    <button class="btn btn-power" onclick="callApi('smart_power')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>
+      <span data-i18n="power">电源</span>
+    </button>
+    <button class="btn btn-wol" onclick="callApi('wake_wol')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      <span data-i18n="wake">唤醒</span>
+    </button>
+    <button class="btn btn-oled" onclick="tvFunc('screen_off', t('screenOffMsg'))">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <span data-i18n="screenOff">纯黑息屏</span>
+    </button>
+    <button class="btn" onclick="tvFunc('picture_settings', t('quickTuneMsg'))">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+      <span data-i18n="quickTune">画质微调</span>
+    </button>
+  </div>
+
+  <!-- 3. Segmented HDMI Input Bar -->
+  <div class="hdmi-well" id="hdmiBar">
+    <button class="hdmi-pill" data-id="16" onclick="selectSource(16, 'HDMI 1')"><span class="hdmi-dot"></span>HDMI 1</button>
+    <button class="hdmi-pill" data-id="17" onclick="selectSource(17, 'HDMI 2')"><span class="hdmi-dot"></span>HDMI 2</button>
+    <button class="hdmi-pill" data-id="18" onclick="selectSource(18, 'HDMI 3')"><span class="hdmi-dot"></span>HDMI 3</button>
+    <button class="hdmi-pill" data-id="19" onclick="selectSource(19, 'HDMI 4')"><span class="hdmi-dot"></span>HDMI 4</button>
+  </div>
+
+  <!-- 4. Picture Presets Studio Card -->
+  <div class="card">
+    <div class="section-head">
+      <span class="section-label" data-i18n="presetsTitle">画质预设 · 右键校准</span>
+      <div class="pill-group">
+        <button id="pillHdr" class="micro-pill" onclick="toggleHdrMode()">SDR</button>
+        <button id="pillMode" class="micro-pill teal" onclick="toggleSwitchMode()">稳妥菜单</button>
+      </div>
+    </div>
+    <div class="preset-grid" id="presetGrid"></div>
+    <div class="preset-bar-ctrl">
+      <button class="ghost-btn" data-i18n="openBar" onclick="callApi('open_profile_bar')">呼出预设条</button>
+      <button class="ghost-btn" data-i18n="prevPreset" onclick="callApi('step_profile', { dir: -1 })">◀ 上一个</button>
+      <button class="ghost-btn" data-i18n="nextPreset" onclick="callApi('step_profile', { dir: 1 })">下一个 ▶</button>
+      <button class="ghost-btn confirm" data-i18n="confirmBar" onclick="callApi('confirm_profile_bar')">✓ 确认</button>
+    </div>
+  </div>
+
+  <!-- 5. Hero Deck: Precision Circular D-Pad + Vertical Machined Volume Rocker -->
+  <div class="deck">
+    <div class="dpad-stage">
+      <div class="corner-row">
+        <button class="btn corner-btn" onclick="sendKey('home', t('home'))">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>
+          <span data-i18n="home">主页</span>
+        </button>
+        <button class="btn corner-btn" onclick="sendKey('menu', t('menu'))">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+          <span data-i18n="menu">菜单</span>
+        </button>
+      </div>
+
+      <div class="wheel-wrap">
+        <div class="wheel">
+          <button class="dir-btn dir-up" data-repeat-key="up" data-i18n-label="up">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+          </button>
+          <button class="dir-btn dir-down" data-repeat-key="down" data-i18n-label="down">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <button class="dir-btn dir-left" data-repeat-key="left" data-i18n-label="left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <button class="dir-btn dir-right" data-repeat-key="right" data-i18n-label="right">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+          <button class="ok-jewel" onclick="sendKey('ok', 'OK')">OK</button>
+        </div>
+      </div>
+
+      <div class="corner-row">
+        <button class="btn corner-btn" onclick="sendKey('back', t('back'))">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+          <span data-i18n="back">返回</span>
+        </button>
+        <button class="btn corner-btn" onclick="sendKey('exit', t('exit'))">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+          <span data-i18n="exit">退出</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="side-deck">
+      <div class="vol-rocker" id="volRocker">
+        <button class="vol-half" data-repeat-key="vol_up" data-i18n-label="volUp">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><line x1="12" y1="6" x2="12" y2="18"/><line x1="6" y1="12" x2="18" y2="12"/></svg>
+        </button>
+        <div class="vol-mid">VOL</div>
+        <button class="vol-half" data-repeat-key="vol_down" data-i18n-label="volDown">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><line x1="6" y1="12" x2="18" y2="12"/></svg>
+        </button>
+      </div>
+      <button class="btn side-btn" onclick="sendKey('mute', t('mute'))">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        <span data-i18n="mute">静音</span>
+      </button>
+      <button class="btn side-btn" onclick="tvFunc('picture_format', t('aspect'))">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h2v2"/><path d="M17 15h-2v-2"/></svg>
+        <span data-i18n="aspect">比例</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 6. Collapsible Hidden TV / Advanced Drawer -->
+  <button id="drawerBtn" class="drawer-trigger" onclick="toggleDrawer()">
+    <span id="drawerLabel">展开隐藏功能 · 音效 · 信号源 · 电视台与进阶键</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+  </button>
+
+  <div id="drawer" class="drawer">
+    <div class="card">
+      <div class="section-head"><span class="section-label" data-i18n="audioTools">音频与实用工具</span></div>
+      <div class="mini-grid-4">
+        <button class="btn" data-i18n="soundSettings" onclick="tvFunc('sound_settings', t('soundSettings'))">音效设置</button>
+        <button class="btn" data-i18n="speakers" onclick="tvFunc('speakers_toggle', t('speakers'))">开关音箱</button>
+        <button class="btn" data-i18n="sleepTimer" onclick="tvFunc('sleep_timer', t('sleepTimer'))">睡眠定时</button>
+        <button class="btn" data-i18n="pip" onclick="sendKey('pip', t('pip'))">画中画</button>
+        <button class="btn" data-i18n="avList" onclick="sendKey('av', t('avList'))">信号源表</button>
+        <button class="btn" data-i18n="srcTv" onclick="selectSource(0, 'TV')">切回 TV</button>
+        <button class="btn" data-i18n="srcAv" onclick="selectSource(20, 'AV')">模拟 AV</button>
+        <button class="btn" data-i18n="help" onclick="sendKey('help', t('help'))">帮助信息</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-head"><span class="section-label" data-i18n="broadcastTitle">电视台按键 · 功能键 · 其余预设</span></div>
+      <div class="mini-grid-4" style="margin-bottom:6px;">
+        <button class="btn" onclick="sendKey('red', t('red'))"><span class="color-dot" style="background:#ef4444"></span><span data-i18n="red">红</span></button>
+        <button class="btn" onclick="sendKey('green', t('green'))"><span class="color-dot" style="background:#22c55e"></span><span data-i18n="green">绿</span></button>
+        <button class="btn" onclick="sendKey('yellow', t('yellow'))"><span class="color-dot" style="background:#eab308"></span><span data-i18n="yellow">黄</span></button>
+        <button class="btn" onclick="sendKey('blue', t('blue'))"><span class="color-dot" style="background:#3b82f6"></span><span data-i18n="blue">蓝</span></button>
+        <button class="btn" onclick="sendKey('f1', 'F1')">F1</button>
+        <button class="btn" onclick="sendKey('f2', 'F2')">F2</button>
+        <button class="btn" onclick="sendKey('f3', 'F3')">F3</button>
+        <button class="btn" onclick="sendKey('epg', 'EPG')">EPG</button>
+        <button class="btn" data-repeat-key="ch_up" data-i18n="chUp" data-i18n-label="chUp">频道 +</button>
+        <button class="btn" data-repeat-key="ch_down" data-i18n="chDown" data-i18n-label="chDown">频道 -</button>
+        <button class="btn preset-extra" data-pid="Television" data-i18n="presetTv" onclick="switchProfile('Television')" oncontextmenu="syncProfile(event,'Television')">预设·电视</button>
+        <button class="btn preset-extra" data-pid="Sport" data-i18n="presetSport" onclick="switchProfile('Sport')" oncontextmenu="syncProfile(event,'Sport')">预设·体育</button>
+      </div>
+      <div class="mini-grid-5" style="margin-bottom:6px;">
+        <button class="btn" onclick="sendKey('1','1')">1</button>
+        <button class="btn" onclick="sendKey('2','2')">2</button>
+        <button class="btn" onclick="sendKey('3','3')">3</button>
+        <button class="btn" onclick="sendKey('4','4')">4</button>
+        <button class="btn" onclick="sendKey('5','5')">5</button>
+        <button class="btn" onclick="sendKey('6','6')">6</button>
+        <button class="btn" onclick="sendKey('7','7')">7</button>
+        <button class="btn" onclick="sendKey('8','8')">8</button>
+        <button class="btn" onclick="sendKey('9','9')">9</button>
+        <button class="btn" onclick="sendKey('0','0')">0</button>
+      </div>
+      <div class="text-push">
+        <input id="inText" type="text" onkeydown="if(event.key==='Enter') pushText(false)" />
+        <button class="btn btn-accent" style="padding:6px 10px;" data-i18n="sendText" onclick="pushText(false)">发字</button>
+        <button class="btn" style="padding:6px 10px;" data-i18n="sendUrl" onclick="pushText(true)">推网址</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. Status Footer -->
+  <div class="footer">
+    <div id="statusMsg" class="status-msg"></div>
+    <div class="kbd-hint">↑↓←→ · ↵ · +- · M</div>
+  </div>
+
+</div>
+
+<script>
+  const I18N = {
+    zh: {
+      langSwitch: "EN",
+      connected: "已连接",
+      offline: "离线 / 待机",
+      notConfigured: "未配置 · 点击扫描",
+      tipPin: "窗口置顶",
+      tipScan: "扫描局域网电视",
+      tipCfg: "IP / MAC 设置",
+      tipMin: "最小化",
+      tipClose: "关闭",
+      tipVolWheel: "支持滚轮调节音量",
+      tipHdr: "稳妥模式下切换 SDR / HDR10 预设组",
+      tipMode: "切换稳妥菜单 / 浮层秒切模式",
+      tipPreset: "左键一键切换 / 右键校准为当前",
+      lblIp: "电视 IP",
+      btnSave: "保存并重新连接",
+      power: "电源",
+      wake: "唤醒",
+      screenOff: "纯黑息屏",
+      screenOffMsg: "OLED 纯黑息屏",
+      quickTune: "画质微调",
+      quickTuneMsg: "画质微调浮层",
+      presetsTitle: "画质预设 · 右键校准",
+      modeMenu: "稳妥菜单",
+      modeOverlay: "浮层秒切",
+      openBar: "呼出预设条",
+      prevPreset: "◀ 上一个",
+      nextPreset: "下一个 ▶",
+      confirmBar: "✓ 确认",
+      home: "主页",
+      menu: "菜单",
+      back: "返回",
+      exit: "退出",
+      up: "上",
+      down: "下",
+      left: "左",
+      right: "右",
+      volUp: "音量 +",
+      volDown: "音量 -",
+      mute: "静音",
+      aspect: "比例",
+      drawerOpen: "展开隐藏功能 · 音效 · 信号源 · 电视台与进阶键",
+      drawerClose: "收起隐藏按键",
+      audioTools: "音频与实用工具",
+      soundSettings: "音效设置",
+      speakers: "开关音箱",
+      sleepTimer: "睡眠定时",
+      pip: "画中画",
+      avList: "信号源表",
+      srcTv: "切回 TV",
+      srcAv: "模拟 AV",
+      help: "帮助信息",
+      broadcastTitle: "电视台按键 · 功能键 · 其余预设",
+      red: "红",
+      green: "绿",
+      yellow: "黄",
+      blue: "蓝",
+      chUp: "频道 +",
+      chDown: "频道 -",
+      presetTv: "预设·电视",
+      presetSport: "预设·体育",
+      textPlaceholder: "输入文字或网址推送到电视...",
+      sendText: "发字",
+      sendUrl: "推网址",
+      scanning: "正在扫描局域网中的美兹电视...",
+      emptyInput: "请先输入文字或网址",
+      commErr: "通信异常: ",
+      presets: {
+        "PC monitor": "PC显示",
+        "Gaming": "游戏",
+        "Cinema": "影院",
+        "Filmmaker": "电影人",
+        "Virtual HDR": "虚拟HDR",
+        "Eco": "节能",
+        "Photo": "照片",
+        "Users": "自定义",
+      },
+    },
+    en: {
+      langSwitch: "中",
+      connected: "Connected",
+      offline: "Offline / Standby",
+      notConfigured: "Not set · Click Scan",
+      tipPin: "Always on top",
+      tipScan: "Scan LAN for Metz TV",
+      tipCfg: "IP / MAC Settings",
+      tipMin: "Minimize",
+      tipClose: "Close",
+      tipVolWheel: "Scroll wheel to adjust volume",
+      tipHdr: "Switch SDR / HDR10 target in Menu mode",
+      tipMode: "Toggle Reliable Menu / Fast Overlay mode",
+      tipPreset: "Left-click to switch / Right-click to sync",
+      lblIp: "TV IP",
+      btnSave: "Save & Reconnect",
+      power: "Power",
+      wake: "Wake",
+      screenOff: "Screen Off",
+      screenOffMsg: "OLED Screen Off",
+      quickTune: "Quick Tune",
+      quickTuneMsg: "Picture Quick Overlay",
+      presetsTitle: "Picture Presets · Right-click Sync",
+      modeMenu: "Menu Mode",
+      modeOverlay: "Overlay",
+      openBar: "Open Bar",
+      prevPreset: "◀ Prev",
+      nextPreset: "Next ▶",
+      confirmBar: "✓ Apply",
+      home: "Home",
+      menu: "Menu",
+      back: "Back",
+      exit: "Exit",
+      up: "Up",
+      down: "Down",
+      left: "Left",
+      right: "Right",
+      volUp: "Vol +",
+      volDown: "Vol -",
+      mute: "Mute",
+      aspect: "Aspect",
+      drawerOpen: "More · Audio · Inputs · Broadcast & Extra Keys",
+      drawerClose: "Hide Extra Keys",
+      audioTools: "Audio & Utilities",
+      soundSettings: "Sound",
+      speakers: "Speakers",
+      sleepTimer: "Sleep",
+      pip: "PIP",
+      avList: "Inputs",
+      srcTv: "TV Tuner",
+      srcAv: "Analog AV",
+      help: "Manual",
+      broadcastTitle: "Broadcast · Function Keys · Extra Presets",
+      red: "Red",
+      green: "Green",
+      yellow: "Yellow",
+      blue: "Blue",
+      chUp: "CH +",
+      chDown: "CH -",
+      presetTv: "TV Mode",
+      presetSport: "Sport",
+      textPlaceholder: "Send text or URL to TV...",
+      sendText: "Text",
+      sendUrl: "URL",
+      scanning: "Scanning LAN for Metz TV...",
+      emptyInput: "Enter text or URL first",
+      commErr: "Connection error: ",
+      presets: {
+        "PC monitor": "PC Monitor",
+        "Gaming": "Gaming",
+        "Cinema": "Cinema",
+        "Filmmaker": "Filmmaker",
+        "Virtual HDR": "Virtual HDR",
+        "Eco": "Eco",
+        "Photo": "Photo",
+        "Users": "Users",
+      },
+    },
+  };
+
+  const MAIN_PRESET_IDS = [
+    "PC monitor", "Gaming", "Cinema", "Filmmaker",
+    "Virtual HDR", "Eco", "Photo", "Users",
+  ];
+
+  let state = {
+    ip: "",
+    mac: "",
+    lang: (navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en",
+    online: false,
+    active_device: 19,
+    active_device_name: "METZ",
+    current_profile: "PC monitor",
+    switch_mode: "menu",
+    hdr_mode: "SDR",
+    topmost: false,
+  };
+
+  function t(key) {
+    const dict = I18N[state.lang] || I18N.en;
+    return dict[key] !== undefined ? dict[key] : key;
+  }
+
+  function applyI18n() {
+    document.documentElement.lang = state.lang === "zh" ? "zh-CN" : "en";
+    document.getElementById("btnLang").textContent = t("langSwitch");
+    document.getElementById("btnPin").title = t("tipPin");
+    document.getElementById("btnScan").title = t("tipScan");
+    document.getElementById("btnCfg").title = t("tipCfg");
+    document.getElementById("btnMin").title = t("tipMin");
+    document.getElementById("btnClose").title = t("tipClose");
+    document.getElementById("volRocker").title = t("tipVolWheel");
+    document.getElementById("pillHdr").title = t("tipHdr");
+    document.getElementById("pillMode").title = t("tipMode");
+    document.getElementById("inText").placeholder = t("textPlaceholder");
+
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      el.textContent = t(el.dataset.i18n);
+    });
+
+    const drawerOpen = document.getElementById("drawer").classList.contains("open");
+    document.getElementById("drawerLabel").textContent = drawerOpen ? t("drawerClose") : t("drawerOpen");
+
+    // Update preset grid labels
+    const pDict = (I18N[state.lang] || I18N.en).presets;
+    document.querySelectorAll("#presetGrid .preset-btn").forEach((btn) => {
+      const pid = btn.dataset.pid;
+      btn.textContent = pDict[pid] || pid;
+      btn.title = `${pid} · ${t("tipPreset")}`;
+    });
+  }
+
+  function buildPresetGrid() {
+    const grid = document.getElementById("presetGrid");
+    grid.innerHTML = "";
+    for (const pid of MAIN_PRESET_IDS) {
+      const btn = document.createElement("button");
+      btn.className = "btn preset-btn";
+      btn.dataset.pid = pid;
+      btn.onclick = () => switchProfile(pid);
+      btn.oncontextmenu = (e) => syncProfile(e, pid);
+      grid.appendChild(btn);
+    }
+  }
+
+  function renderState(s) {
+    if (!s) return;
+    const langChanged = s.lang && s.lang !== state.lang;
+    Object.assign(state, s);
+    if (langChanged) applyI18n();
+
+    const led = document.getElementById("led");
+    led.className = "status-led " + (state.online ? "online" : "offline");
+    document.getElementById("subIp").textContent = state.ip
+      ? `${state.ip} · ${state.online ? t("connected") : t("offline")}`
+      : t("notConfigured");
+    document.getElementById("activeBadge").textContent = state.active_device_name || "METZ";
+
+    if (document.activeElement !== document.getElementById("inIp")) {
+      document.getElementById("inIp").value = state.ip || "";
+    }
+    if (document.activeElement !== document.getElementById("inMac")) {
+      document.getElementById("inMac").value = state.mac || "";
+    }
+
+    document.getElementById("btnPin").classList.toggle("active", !!state.topmost);
+
+    document.querySelectorAll(".hdmi-pill").forEach((el) => {
+      el.classList.toggle("active", Number(el.dataset.id) === Number(state.active_device));
+    });
+
+    document.querySelectorAll("[data-pid]").forEach((el) => {
+      el.classList.toggle("active", el.dataset.pid === state.current_profile);
+    });
+
+    const pillMode = document.getElementById("pillMode");
+    pillMode.textContent = state.switch_mode === "menu" ? t("modeMenu") : t("modeOverlay");
+    pillMode.className = "micro-pill " + (state.switch_mode === "menu" ? "teal" : "");
+
+    const pillHdr = document.getElementById("pillHdr");
+    pillHdr.textContent = state.hdr_mode || "SDR";
+    pillHdr.className = "micro-pill " + (state.hdr_mode === "HDR10" ? "amber" : "");
+    pillHdr.style.display = state.switch_mode === "menu" ? "inline-flex" : "none";
+  }
+
+  function setStatus(text, tone = "") {
+    const el = document.getElementById("statusMsg");
+    el.textContent = text;
+    el.className = "status-msg " + tone;
+  }
+
+  async function callApi(endpoint, payload = {}) {
+    try {
+      const r = await fetch("/api/" + endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const res = await r.json();
+      if (res && res.state) renderState(res.state);
+      if (res && res.msg) setStatus(res.msg, res.ok ? "ok" : (res.warn ? "warn" : "err"));
+      return res;
+    } catch (e) {
+      setStatus(t("commErr") + e, "err");
+      return null;
+    }
+  }
+
+  function sendKey(key, label) { callApi("send_key", { key, label }); }
+  function tvFunc(func, label) { callApi("tv_func", { func, label }); }
+  function selectSource(id, label) { callApi("select_source", { id, label }); }
+  function switchProfile(pid) { callApi("switch_profile", { pid }); }
+  function syncProfile(e, pid) {
+    e.preventDefault();
+    callApi("sync_profile", { pid });
+  }
+  function toggleLang() { callApi("toggle_lang"); }
+  function toggleTopmost() { callApi("toggle_topmost"); }
+  function toggleSwitchMode() { callApi("toggle_switch_mode"); }
+  function toggleHdrMode() { callApi("toggle_hdr_mode"); }
+  function winMinimize() { callApi("win_minimize"); }
+  function winClose() { callApi("win_close"); }
+
+  async function scanTv() {
+    const btn = document.getElementById("btnScan");
+    btn.classList.add("spin");
+    setStatus(t("scanning"), "warn");
+    await callApi("scan_tv");
+    btn.classList.remove("spin");
+  }
+
+  function toggleSettings() {
+    const p = document.getElementById("settingsPanel");
+    const open = p.classList.toggle("open");
+    document.getElementById("btnCfg").classList.toggle("active", open);
+    syncWindowHeight();
+  }
+
+  async function saveSettings() {
+    const ip = document.getElementById("inIp").value.trim();
+    const mac = document.getElementById("inMac").value.trim();
+    await callApi("save_settings", { ip, mac });
+    document.getElementById("settingsPanel").classList.remove("open");
+    document.getElementById("btnCfg").classList.remove("active");
+    syncWindowHeight();
+  }
+
+  function toggleDrawer() {
+    const d = document.getElementById("drawer");
+    const b = document.getElementById("drawerBtn");
+    const open = d.classList.toggle("open");
+    b.classList.toggle("open", open);
+    document.getElementById("drawerLabel").textContent = open ? t("drawerClose") : t("drawerOpen");
+    syncWindowHeight();
+  }
+
+  async function pushText(isUrl) {
+    const inp = document.getElementById("inText");
+    const txt = inp.value.trim();
+    if (!txt) { setStatus(t("emptyInput"), "warn"); return; }
+    await callApi("send_text", { text: txt, is_url: isUrl });
+    inp.value = "";
+  }
+
+  function syncWindowHeight() {
+    requestAnimationFrame(() => {
+      const h = Math.min(Math.ceil(document.querySelector(".chassis").scrollHeight) + 2, 920);
+      callApi("resize_to", { width: 384, height: h });
+    });
+  }
+
+  function bindRepeats() {
+    document.querySelectorAll("[data-repeat-key]").forEach((btn) => {
+      const key = btn.dataset.repeatKey;
+      const getLabel = () => btn.dataset.i18nLabel ? t(btn.dataset.i18nLabel) : key;
+      let tInit = null, tLoop = null, active = false;
+      const stop = () => {
+        active = false;
+        btn.classList.remove("pressed");
+        clearTimeout(tInit);
+        clearInterval(tLoop);
+      };
+      btn.addEventListener("mousedown", (e) => {
+        if (e.button !== 0) return;
+        active = true;
+        btn.classList.add("pressed");
+        sendKey(key, getLabel());
+        tInit = setTimeout(() => {
+          if (!active) return;
+          tLoop = setInterval(() => sendKey(key, getLabel()), 170);
+        }, 420);
+      });
+      btn.addEventListener("mouseup", stop);
+      btn.addEventListener("mouseleave", stop);
+    });
+
+    let wheelLock = 0;
+    document.getElementById("volRocker").addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const now = Date.now();
+      if (now - wheelLock < 90) return;
+      wheelLock = now;
+      if (e.deltaY < 0) sendKey("vol_up", t("volUp"));
+      else if (e.deltaY > 0) sendKey("vol_down", t("volDown"));
+    }, { passive: false });
+  }
+
+  window.addEventListener("keydown", (e) => {
+    const tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
+    const map = {
+      ArrowUp: ["up", "up"],
+      ArrowDown: ["down", "down"],
+      ArrowLeft: ["left", "left"],
+      ArrowRight: ["right", "right"],
+      Enter: ["ok", "OK"],
+      " ": ["ok", "OK"],
+      Backspace: ["back", "back"],
+      Escape: e.shiftKey ? ["exit", "exit"] : ["back", "back"],
+      "+": ["vol_up", "volUp"],
+      "=": ["vol_up", "volUp"],
+      "-": ["vol_down", "volDown"],
+      m: ["mute", "mute"],
+      M: ["mute", "mute"],
+      h: ["home", "home"],
+      H: ["home", "home"],
+      Tab: ["menu", "menu"],
+    };
+    if (map[e.key]) {
+      e.preventDefault();
+      const [k, lk] = map[e.key];
+      sendKey(k, lk === "OK" ? "OK" : t(lk));
+    }
+  });
+
+  let lastSeq = 0;
+  async function pollState() {
+    try {
+      const r = await fetch("/api/state");
+      const data = await r.json();
+      if (data.state) renderState(data.state);
+      if (data.seq && data.seq !== lastSeq) {
+        lastSeq = data.seq;
+        if (data.msg) setStatus(data.msg, data.tone || "");
+      }
+    } catch (_) {}
+  }
+
+  buildPresetGrid();
+  applyI18n();
+  bindRepeats();
+
+  (async () => {
+    await pollState();
+    callApi("refresh_status");
+    setInterval(pollState, 500);
+  })();
+</script>
+</body>
+</html>
